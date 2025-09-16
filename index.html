@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Meta tags do PWA -->
+    <meta name="theme-color" content="#22c55e"/>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <title>Lista de Compras Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .modal-active { opacity: 1 !important; visibility: visible !important; }
+        .modal-active > div { transform: scale(1) !important; opacity: 1 !important; }
+        .tipo-calculo-btn.active { background-color: #16a34a; color: white; border-color: #16a34a; }
+        #btn-instalar { transition: opacity 0.3s, transform 0.3s; }
+        .tab-btn.active { border-color: #16a34a; color: #15803d; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Container Principal -->
+    <div class="container mx-auto max-w-2xl p-4 min-h-screen flex flex-col">
+
+        <!-- Cabeçalho -->
+        <header class="text-center my-6">
+            <h1 class="text-4xl font-bold text-green-600">Sua Lista de Compras</h1>
+            <p class="text-gray-500 mt-2">Adicione, remova e controle seus gastos.</p>
+            
+            <button id="btn-instalar" class="hidden mt-4 mx-auto bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg shadow-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Instalar App
+            </button>
+        </header>
+        
+        <!-- Abas de Navegação -->
+        <div class="mb-4 border-b border-gray-200">
+            <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+                <button id="tab-lista-atual" class="tab-btn active whitespace-nowrap py-3 px-1 border-b-2 font-medium text-lg">
+                    Lista Atual
+                </button>
+                <button id="tab-ultimas-compras" class="tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-lg border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                    Últimas Compras
+                </button>
+            </nav>
+        </div>
+
+        <!-- Conteúdo da Aba: Lista Atual -->
+        <div id="content-lista-atual" class="tab-content">
+             <!-- Botão para Adicionar Produto -->
+            <div class="text-center mb-4">
+                <button id="btn-abrir-modal" class="mx-auto bg-green-500 text-white rounded-full p-3 shadow-lg hover:bg-green-600 transition-colors flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Seção de Limite de Gasto -->
+            <section class="bg-white p-4 rounded-2xl shadow-lg mb-4">
+                <label for="limite-gasto-input" class="block text-md font-semibold text-gray-700 mb-2">Defina seu Limite de Gasto:</label>
+                <div class="relative">
+                     <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">R$</span>
+                     <input type="number" id="limite-gasto-input" min="0" step="0.01" placeholder="Ex: 250,00" class="w-full border-gray-300 rounded-lg shadow-sm pl-10 focus:ring-green-500 focus:border-green-500">
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5 mt-3 hidden" id="gasto-progress-bar">
+                    <div id="gasto-progress" class="h-2.5 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+            </section>
+
+            <!-- Corpo Principal -->
+            <main class="flex-grow bg-white p-6 rounded-2xl shadow-lg">
+                <div id="lista-produtos" class="space-y-4">
+                    <div id="lista-vazia" class="text-center py-12 text-gray-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                        <h3 class="text-xl font-semibold">Sua lista está vazia!</h3>
+                        <p>Clique no botão '+' acima para adicionar produtos.</p>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Rodapé com Total e Botão de Finalizar -->
+            <footer class="bg-white/80 backdrop-blur-sm mt-4 p-4 rounded-2xl shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-lg font-medium text-gray-600">Total:</span>
+                    <span id="valor-total" class="text-2xl font-bold text-green-600 transition-colors">R$ 0,00</span>
+                </div>
+                <button id="btn-finalizar" class="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 transition-all duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                    Finalizar Compra
+                </button>
+            </footer>
+        </div>
+        
+        <!-- Conteúdo da Aba: Últimas Compras -->
+        <div id="content-ultimas-compras" class="tab-content hidden">
+            <div id="historico-compras" class="space-y-4">
+                <div id="historico-vazio" class="text-center py-12 text-gray-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <h3 class="text-xl font-semibold">Nenhuma compra finalizada</h3>
+                    <p>Seu histórico de compras aparecerá aqui.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para Adicionar Novo Produto -->
+    <div id="modal-adicionar" class="invisible opacity-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 transition-all duration-300 z-40">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md transform transition-all duration-300 scale-95 opacity-0">
+            <h2 class="text-2xl font-bold mb-6 text-gray-700">Adicionar Produto</h2>
+            <form id="form-produto"><div class="mb-4"><label for="nome-produto" class="block text-sm font-medium text-gray-600 mb-1">Nome do Produto</label><input type="text" id="nome-produto" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500" required></div><div class="mb-4"><label class="block text-sm font-medium text-gray-600 mb-2">Calcular por:</label><div class="flex border border-gray-300 rounded-lg overflow-hidden"><button type="button" id="btn-tipo-unidade" class="tipo-calculo-btn active w-1/2 p-2 text-center font-semibold transition-colors">Unidade</button><button type="button" id="btn-tipo-peso" class="tipo-calculo-btn w-1/2 p-2 text-center font-semibold transition-colors border-l border-gray-300">Peso</button></div></div><div id="campos-unidade"><div class="grid grid-cols-2 gap-4"><div><label for="qtd-produto" class="block text-sm font-medium text-gray-600 mb-1">Quantidade</label><input type="number" id="qtd-produto" value="1" min="1" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500"></div><div><label for="valor-produto" class="block text-sm font-medium text-gray-600 mb-1">Preço (Unidade)</label><input type="number" id="valor-produto" step="0.01" min="0" placeholder="R$ 0,00" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500" required></div></div></div><div id="campos-peso" class="hidden"><div class="grid grid-cols-2 gap-4"><div><label for="preco-kg-produto" class="block text-sm font-medium text-gray-600 mb-1">Preço por KG</label><input type="number" id="preco-kg-produto" step="0.01" min="0" placeholder="R$ 0,00" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500"></div><div><label for="peso-grama-produto" class="block text-sm font-medium text-gray-600 mb-1">Peso (gramas)</label><input type="number" id="peso-grama-produto" min="0" placeholder="ex: 500" class="w-full border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500"></div></div></div><div class="flex justify-end gap-4 mt-8"><button type="button" id="btn-cancelar-add" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Cancelar</button><button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">Adicionar</button></div></form>
+        </div>
+    </div>
+    <!-- Modal para Confirmação de Exclusão -->
+    <div id="modal-excluir" class="invisible opacity-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 transition-all duration-300 z-50"><div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center transform transition-all duration-300 scale-95 opacity-0"><svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg><h2 class="text-xl font-bold mt-4 mb-2 text-gray-800">Excluir Produto</h2><p class="text-gray-600 mb-6">Você tem certeza que deseja remover este item da sua lista?</p><div class="flex justify-center gap-4"><button id="btn-cancelar-excluir" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Cancelar</button><button id="btn-confirmar-excluir" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">Excluir</button></div></div></div>
+    <!-- Modal de Aviso de Limite Atingido -->
+    <div id="modal-aviso-limite" class="invisible opacity-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 transition-all duration-300 z-50"><div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center transform transition-all duration-300 scale-95 opacity-0"><svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg><h2 class="text-xl font-bold mt-4 mb-2 text-gray-800">Limite de Gastos Atingido</h2><p id="aviso-limite-texto" class="text-gray-600 mb-6"></p><button id="btn-fechar-aviso-limite" class="w-full px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">Entendi</button></div></div>
+    <!-- Modal de Resumo da Compra -->
+    <div id="modal-resumo" class="invisible opacity-0 fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 transition-all duration-300 z-50"><div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-xl transform transition-all duration-300 scale-95 opacity-0"><h2 class="text-3xl font-bold mb-6 text-center text-green-600">Compra Finalizada!</h2><div id="tabela-resumo-container" class="max-h-96 overflow-y-auto mb-6 pr-2"><p class="text-center text-gray-600">Sua compra foi salva no histórico.</p></div><div class="flex justify-between items-center border-t pt-4"><span class="text-xl font-semibold text-gray-700">Total Final:</span><span id="total-resumo" class="text-3xl font-bold text-green-600">R$ 0,00</span></div><button id="btn-fechar-resumo" class="w-full mt-6 bg-gray-600 text-white font-bold py-3 rounded-lg hover:bg-gray-700 transition-colors">Fechar</button></div></div>
+
+    <script>
+        // Lógica de registro do Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('Service Worker: Registrado'))
+                    .catch(err => console.log(`Service Worker: Erro: ${err}`));
+            });
+        }
+
+        // Lógica para o botão de instalação PWA
+        let deferredPrompt;
+        const btnInstalar = document.getElementById('btn-instalar');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            btnInstalar.classList.remove('hidden');
+        });
+        btnInstalar.addEventListener('click', async () => {
+            btnInstalar.classList.add('hidden');
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+        });
+        window.addEventListener('appinstalled', () => {
+            btnInstalar.classList.add('hidden');
+            deferredPrompt = null;
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Seleção de Elementos do DOM ---
+            const tabListaAtual = document.getElementById('tab-lista-atual');
+            const tabUltimasCompras = document.getElementById('tab-ultimas-compras');
+            const contentListaAtual = document.getElementById('content-lista-atual');
+            const contentUltimasCompras = document.getElementById('content-ultimas-compras');
+            const listaProdutosEl = document.getElementById('lista-produtos');
+            const listaVaziaEl = document.getElementById('lista-vazia');
+            const historicoComprasEl = document.getElementById('historico-compras');
+            const historicoVazioEl = document.getElementById('historico-vazio');
+            const valorTotalEl = document.getElementById('valor-total');
+            const btnFinalizar = document.getElementById('btn-finalizar');
+            const limiteGastoInput = document.getElementById('limite-gasto-input');
+            const gastoProgressBar = document.getElementById('gasto-progress-bar');
+            const gastoProgress = document.getElementById('gasto-progress');
+            
+            // Modais e formulários
+            const modalAdicionar = document.getElementById('modal-adicionar');
+            const formProduto = document.getElementById('form-produto');
+            const nomeProdutoInput = document.getElementById('nome-produto');
+            const btnTipoUnidade = document.getElementById('btn-tipo-unidade');
+            const btnTipoPeso = document.getElementById('btn-tipo-peso');
+            const camposUnidade = document.getElementById('campos-unidade');
+            const qtdProdutoInput = document.getElementById('qtd-produto');
+            const valorProdutoInput = document.getElementById('valor-produto');
+            const camposPeso = document.getElementById('campos-peso');
+            const precoKgProdutoInput = document.getElementById('preco-kg-produto');
+            const pesoGramaProdutoInput = document.getElementById('peso-grama-produto');
+            const btnAbrirModal = document.getElementById('btn-abrir-modal');
+            const btnCancelarAdd = document.getElementById('btn-cancelar-add');
+            
+            const modalExcluir = document.getElementById('modal-excluir');
+            const btnConfirmarExcluir = document.getElementById('btn-confirmar-excluir');
+            const btnCancelarExcluir = document.getElementById('btn-cancelar-excluir');
+            
+            const modalAvisoLimite = document.getElementById('modal-aviso-limite');
+            const avisoLimiteTexto = document.getElementById('aviso-limite-texto');
+            const btnFecharAvisoLimite = document.getElementById('btn-fechar-aviso-limite');
+            
+            const modalResumo = document.getElementById('modal-resumo');
+            const btnFecharResumo = document.getElementById('btn-fechar-resumo');
+            const tabelaResumoContainer = document.getElementById('tabela-resumo-container');
+            const totalResumoEl = document.getElementById('total-resumo');
+
+            // --- Estado da Aplicação ---
+            let tipoCalculoAtual = 'unidade';
+            let idParaExcluir = null;
+
+            const carregarDados = (chave) => JSON.parse(localStorage.getItem(chave)) || [];
+            const salvarDados = (chave, dados) => localStorage.setItem(chave, JSON.stringify(dados));
+            const carregarLimite = () => parseFloat(localStorage.getItem('limiteDeGasto')) || 0;
+            const salvarLimite = (limite) => localStorage.setItem('limiteDeGasto', limite);
+
+            let produtos = carregarDados('listaDeCompras');
+            let historicoDeCompras = carregarDados('historicoDeCompras');
+            let limiteDeGasto = carregarLimite();
+            if (limiteDeGasto > 0) {
+                limiteGastoInput.value = limiteDeGasto.toFixed(2).replace('.', ',');
+            }
+
+            // --- Funções ---
+            const formatarMoeda = (valor) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            
+            const abrirModal = (modal) => modal.classList.add('modal-active');
+            const fecharModal = (modal) => modal.classList.remove('modal-active');
+
+            const calcularTotal = () => {
+                const total = produtos.reduce((acc, produto) => acc + produto.precoTotal, 0);
+                valorTotalEl.textContent = formatarMoeda(total);
+                btnFinalizar.disabled = produtos.length === 0;
+                atualizarVisualLimite(total);
+            };
+
+            const atualizarVisualLimite = (total) => {
+                if (limiteDeGasto <= 0) {
+                    gastoProgressBar.classList.add('hidden');
+                    valorTotalEl.classList.remove('text-red-600', 'text-yellow-500');
+                    valorTotalEl.classList.add('text-green-600');
+                    return;
+                }
+                gastoProgressBar.classList.remove('hidden');
+                const percentual = (total / limiteDeGasto) * 100;
+                gastoProgress.style.width = `${Math.min(percentual, 100)}%`;
+                gastoProgress.classList.remove('bg-green-500', 'bg-yellow-500', 'bg-red-500');
+                valorTotalEl.classList.remove('text-red-600', 'text-yellow-500', 'text-green-600');
+
+                if (percentual > 100) {
+                    gastoProgress.classList.add('bg-red-500');
+                    valorTotalEl.classList.add('text-red-600');
+                } else if (percentual > 75) {
+                    gastoProgress.classList.add('bg-yellow-500');
+                    valorTotalEl.classList.add('text-yellow-500');
+                } else {
+                    gastoProgress.classList.add('bg-green-500');
+                    valorTotalEl.classList.add('text-green-600');
+                }
+            };
+            
+            const renderizarProdutos = () => {
+                listaProdutosEl.innerHTML = '';
+                if (produtos.length === 0) {
+                    listaProdutosEl.appendChild(listaVaziaEl);
+                } else {
+                    produtos.forEach(produto => {
+                        let detalhes = produto.tipoCalculo === 'unidade' ? `${produto.qtd} un. x ${formatarMoeda(produto.precoUnitario)}` : `${produto.pesoG}g @ ${formatarMoeda(produto.precoKg)}/kg`;
+                        const produtoDiv = document.createElement('div');
+                        produtoDiv.className = 'flex items-center justify-between p-4 bg-gray-50 rounded-lg shadow-sm border border-gray-200';
+                        produtoDiv.innerHTML = `<div><p class="font-semibold text-lg text-gray-800">${produto.nome}</p><p class="text-sm text-gray-500">${detalhes}</p></div><div class="flex items-center gap-4"><span class="font-bold text-lg text-green-600">${formatarMoeda(produto.precoTotal)}</span><button data-id="${produto.id}" class="btn-excluir text-gray-400 hover:text-red-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></div>`;
+                        listaProdutosEl.appendChild(produtoDiv);
+                    });
+                }
+                calcularTotal();
+            };
+
+            const renderizarHistorico = () => {
+                historicoComprasEl.innerHTML = '';
+                if (historicoDeCompras.length === 0) {
+                    historicoComprasEl.appendChild(historicoVazioEl);
+                } else {
+                    [...historicoDeCompras].reverse().forEach(compra => {
+                        const compraDiv = document.createElement('div');
+                        compraDiv.className = 'p-4 bg-white rounded-lg shadow-sm border';
+                        const dataFormatada = new Date(compra.data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                        let itemsHtml = compra.produtos.map(p => `<li>${p.nome} - ${formatarMoeda(p.precoTotal)}</li>`).join('');
+                        compraDiv.innerHTML = `<div class="flex justify-between items-center mb-2"><h3 class="font-bold text-lg">${dataFormatada}</h3><span class="font-bold text-xl text-green-700">${formatarMoeda(compra.total)}</span></div><ul class="list-disc list-inside text-gray-600">${itemsHtml}</ul>`;
+                        historicoComprasEl.appendChild(compraDiv);
+                    });
+                }
+            };
+            
+            // --- Lógica de Eventos ---
+            tabListaAtual.addEventListener('click', () => {
+                contentListaAtual.classList.remove('hidden');
+                contentUltimasCompras.classList.add('hidden');
+                tabListaAtual.classList.add('active');
+                tabUltimasCompras.classList.remove('active', 'border-green-500', 'text-green-600');
+                tabUltimasCompras.classList.add('border-transparent','text-gray-500');
+            });
+            tabUltimasCompras.addEventListener('click', () => {
+                contentUltimasCompras.classList.remove('hidden');
+                contentListaAtual.classList.add('hidden');
+                tabUltimasCompras.classList.add('active');
+                tabListaAtual.classList.remove('active');
+                renderizarHistorico();
+            });
+
+            limiteGastoInput.addEventListener('input', (e) => {
+                const valor = e.target.value.replace(',', '.');
+                limiteDeGasto = parseFloat(valor) || 0;
+                salvarLimite(limiteDeGasto);
+                calcularTotal();
+            });
+
+            btnTipoUnidade.addEventListener('click', () => { tipoCalculoAtual = 'unidade'; btnTipoUnidade.classList.add('active'); btnTipoPeso.classList.remove('active'); camposUnidade.classList.remove('hidden'); camposPeso.classList.add('hidden'); valorProdutoInput.required = true; precoKgProdutoInput.required = false; pesoGramaProdutoInput.required = false; });
+            btnTipoPeso.addEventListener('click', () => { tipoCalculoAtual = 'peso'; btnTipoPeso.classList.add('active'); btnTipoUnidade.classList.remove('active'); camposPeso.classList.remove('hidden'); camposUnidade.classList.add('hidden'); valorProdutoInput.required = false; precoKgProdutoInput.required = true; pesoGramaProdutoInput.required = true; });
+
+            formProduto.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nome = nomeProdutoInput.value.trim(); if (!nome) return;
+                let novoProduto;
+                if (tipoCalculoAtual === 'unidade') {
+                    const qtd = parseInt(qtdProdutoInput.value); const precoUnitario = parseFloat(valorProdutoInput.value.replace(',','.'));
+                    if (isNaN(qtd) || isNaN(precoUnitario) || qtd <= 0 || precoUnitario < 0) return;
+                    novoProduto = { id: Date.now(), nome, qtd, precoUnitario, precoTotal: qtd * precoUnitario, tipoCalculo: 'unidade' };
+                } else {
+                    const precoKg = parseFloat(precoKgProdutoInput.value.replace(',','.')); const pesoG = parseInt(pesoGramaProdutoInput.value);
+                    if (isNaN(precoKg) || isNaN(pesoG) || precoKg < 0 || pesoG <= 0) return;
+                    novoProduto = { id: Date.now(), nome, precoKg, pesoG, precoTotal: (precoKg / 1000) * pesoG, tipoCalculo: 'peso' };
+                }
+                const totalAtual = produtos.reduce((acc, p) => acc + p.precoTotal, 0);
+                const totalFuturo = totalAtual + novoProduto.precoTotal;
+                if (limiteDeGasto > 0 && totalFuturo > limiteDeGasto) {
+                    avisoLimiteTexto.innerHTML = `Seu limite de <strong>${formatarMoeda(limiteDeGasto)}</strong> foi excedido. O total da compra seria <strong>${formatarMoeda(totalFuturo)}</strong>.<br><br>Para adicionar novos produtos, por favor, remova um item da lista.`;
+                    abrirModal(modalAvisoLimite);
+                } else {
+                    produtos.push(novoProduto); salvarDados('listaDeCompras', produtos); formProduto.reset(); qtdProdutoInput.value = 1; btnTipoUnidade.click(); fecharModal(modalAdicionar); renderizarProdutos();
+                }
+            });
+
+            listaProdutosEl.addEventListener('click', (e) => { const btn = e.target.closest('.btn-excluir'); if (btn) { idParaExcluir = parseInt(btn.dataset.id); abrirModal(modalExcluir); } });
+            btnConfirmarExcluir.addEventListener('click', () => { produtos = produtos.filter(p => p.id !== idParaExcluir); salvarDados('listaDeCompras', produtos); fecharModal(modalExcluir); renderizarProdutos(); });
+            
+            btnFinalizar.addEventListener('click', () => {
+                if (produtos.length === 0) return;
+                const totalCompra = produtos.reduce((acc, p) => acc + p.precoTotal, 0);
+                historicoDeCompras.push({ data: new Date().toISOString(), produtos: [...produtos], total: totalCompra });
+                salvarDados('historicoDeCompras', historicoDeCompras);
+                produtos = []; salvarDados('listaDeCompras', produtos);
+                renderizarProdutos();
+                totalResumoEl.textContent = formatarMoeda(totalCompra);
+                abrirModal(modalResumo);
+            });
+
+            // Eventos dos botões dos modais
+            btnAbrirModal.addEventListener('click', () => abrirModal(modalAdicionar));
+            btnCancelarAdd.addEventListener('click', () => fecharModal(modalAdicionar));
+            btnCancelarExcluir.addEventListener('click', () => fecharModal(modalExcluir));
+            btnFecharResumo.addEventListener('click', () => fecharModal(modalResumo));
+            btnFecharAvisoLimite.addEventListener('click', () => fecharModal(modalAvisoLimite));
+
+            // Iniciar a aplicação
+            renderizarProdutos();
+        });
+    </script>
+</body>
+</html>
